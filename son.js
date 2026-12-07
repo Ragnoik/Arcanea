@@ -6,7 +6,7 @@ const pref = { music: 1, sfx: 1 };
 try { Object.assign(pref, JSON.parse(localStorage.getItem(KEY)) || {}); } catch (e) {}
 const savePref = () => { try { localStorage.setItem(KEY, JSON.stringify(pref)); } catch (e) {} };
 
-let ctx = null, out, musicG, sfxG, echo, nextT = 0, ci = 0, loop = 0, lastTap = 0;
+let ctx = null, out, musicG, sfxG, dryG, echo, taps = [], step = 0, nextT = 0, ci = 0, loop = 0, lastTap = 0;
 const hz = m => 440 * 2 ** ((m - 69) / 12);
 const MV = .42, SV = .55;
 
@@ -25,6 +25,8 @@ function init() {
   echo.connect(lp); lp.connect(fb); fb.connect(echo); lp.connect(wet); wet.connect(out);
   musicG = ctx.createGain(); musicG.gain.value = pref.music ? MV : 0; musicG.connect(out); musicG.connect(echo);
   sfxG = ctx.createGain(); sfxG.gain.value = pref.sfx ? SV : 0; sfxG.connect(out); sfxG.connect(echo);
+  // le toucher du cristal passe à sec (sans écho) pour ne pas s'accumuler en rafale
+  dryG = ctx.createGain(); dryG.gain.value = pref.sfx ? SV : 0; dryG.connect(out);
   return true;
 }
 
@@ -87,7 +89,17 @@ document.addEventListener('visibilitychange', () => {
 const ok = () => ctx && ctx.state === 'running' && pref.sfx;
 const now = () => ctx.currentTime + .01;
 const SND = {
-  tap() { if (!ok()) return; const t = performance.now(); if (t - lastTap < 55) return; lastTap = t; bell(pick(PENTA) + 12, now(), .09, sfxG, .5); },
+  // Toucher : petit « plic » doux qui monte la gamme ; plus on tape vite, plus il est discret et espacé
+  tap() {
+    if (!ok()) return; const t = performance.now();
+    taps = taps.filter(x => t - x < 1000); taps.push(t);
+    const r = taps.length; if (t - lastTap < (r > 6 ? 160 : 90)) return; lastTap = t;
+    step = (step + (Math.random() < .7 ? 1 : -1) + PENTA.length) % PENTA.length;
+    const vol = .05 / (1 + Math.max(0, r - 2) * .45), at = now(), m = PENTA[step];
+    const o = ctx.createOscillator(), g = ctx.createGain(); o.type = 'sine'; o.frequency.value = hz(m);
+    g.gain.setValueAtTime(0.0001, at); g.gain.exponentialRampToValueAtTime(vol, at + .006); g.gain.exponentialRampToValueAtTime(0.0001, at + .22);
+    o.connect(g); g.connect(dryG); o.start(at); o.stop(at + .25);
+  },
   buy() { if (!ok()) return; const t = now(); [76, 81, 88].forEach((m, i) => bell(m, t + i * .07, .11, sfxG, .7)); },
   rank() { if (!ok()) return; const t = now(); [57, 64, 69, 73, 76, 81].forEach((m, i) => bell(m, t + i * .12, .13, sfxG, 2.5)); },
   ach() { if (!ok()) return; const t = now(); [84, 88, 91, 96, 100].forEach((m, i) => bell(m, t + i * .06, .07, sfxG, 1)); },
@@ -113,8 +125,7 @@ box.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   const k = b.dataset.s; pref[k] = pref[k] ? 0 : 1; savePref(); sync();
   if (ctx) {
-    const g = k === 'music' ? musicG : sfxG;
-    g.gain.setTargetAtTime(pref[k] ? (k === 'music' ? MV : SV) : 0, ctx.currentTime, .25);
+    (k === 'music' ? [musicG] : [sfxG, dryG]).forEach(g => g.gain.setTargetAtTime(pref[k] ? (k === 'music' ? MV : SV) : 0, ctx.currentTime, .25));
     if (k === 'music' && pref.music) { nextT = 0; schedule(); }
     if (k === 'sfx' && pref.sfx) SND.toast();
   }
