@@ -53,14 +53,14 @@ const ING = [
   ['mandragore', 'Mandragore', '#8fd18a'], ['plume', 'Plume de wyverne', '#9fb3ff'],
   ['poudre', 'Poudre de luciole', '#b9f3ff'], ['sel', 'Sel runique', '#e6e0ff'], ['larme', 'Larme de lune', '#5ad1f0']];
 const REC = [
-  { id: 'vigueur', k: 'mandragore+mandragore+sel', n: 'Élixir de vigueur', d: 'Production ×3 pendant 2 minutes', h: 'Une racine qui donne envie de travailler.' },
-  { id: 'foudre', k: 'plume+poudre+poudre', n: 'Philtre de foudre', d: 'Toucher ×10 pendant 60 secondes', h: 'Ça crépite au bout des doigts.' },
-  { id: 'etoile', k: 'larme+larme+larme', n: "Larme d'étoile", d: '20 minutes de production d’un coup', h: 'Pleurer trois fois de suite, ça soulage.' },
-  { id: 'voyageur', k: 'larme+plume+sel', n: 'Onguent du voyageur', d: "L'expédition en cours rentre aussitôt", h: 'Pour des pieds qui volent.' },
-  { id: 'cometes', k: 'larme+mandragore+poudre', n: 'Appel des comètes', d: 'Trois comètes traversent le ciel', h: 'Les lucioles adorent la lune.' },
-  { id: 'relique', k: 'plume+sel+sel', n: 'Sceau des anciens', d: '+2 reliques', h: 'Le sel conserve tout, même le passé.' }];
+  { id: 'vigueur', k: 'mandragore+mandragore+sel', cd: 5, n: 'Élixir de vigueur', d: 'Production ×3 pendant 2 minutes', h: 'Une racine qui donne envie de travailler.' },
+  { id: 'foudre', k: 'plume+poudre+poudre', cd: 3, n: 'Philtre de foudre', d: 'Toucher ×10 pendant 60 secondes', h: 'Ça crépite au bout des doigts.' },
+  { id: 'etoile', k: 'larme+larme+larme', cd: 10, n: "Larme d'étoile", d: '10 minutes de production d’un coup', h: 'Pleurer trois fois de suite, ça soulage.' },
+  { id: 'voyageur', k: 'larme+plume+sel', cd: 10, n: 'Onguent du voyageur', d: "L'expédition en cours rentre aussitôt", h: 'Pour des pieds qui volent.' },
+  { id: 'cometes', k: 'larme+mandragore+poudre', cd: 5, n: 'Appel des comètes', d: 'Trois comètes traversent le ciel', h: 'Les lucioles adorent la lune.' },
+  { id: 'relique', k: 'plume+sel+sel', cd: 15, n: 'Sceau des anciens', d: '+2 reliques', h: 'Le sel conserve tout, même le passé.' }];
 const keyOf = a => [...a].sort().join('+');
-function brewCost() { return Math.max(1e5, A().prod() * 30) * decAlc() * consAlc(); }
+function brewCost() { return Math.max(1e5, A().prod() * 60) * decAlc() * consAlc(); }
 let say = '';
 function renderAlc() {
   const s = st(), sl = s.alc.slots;
@@ -69,8 +69,8 @@ function renderAlc() {
   const c = brewCost();
   const book = REC.map(r => { const f = s.alc.found.includes(r.id), q = s.alc.inv[r.id] || 0;
     const formula = f ? r.k.split('+').map(i => { const g = ING.find(x => x[0] === i); return `<span class="rx-f"><span class="rx-dot rx-sm" style="background:${g[2]}"></span>${g[1]}</span>`; }).join(' + ') : '';
-    return `<div class="item${f ? ' rx-rec' : ''}" ${f ? `data-rx="prep" data-r="${r.id}"` : ''} style="${f ? '' : 'cursor:default;opacity:.6'}"><span class="sig" style="background:${f ? '#f2c66d' : '#3a3172'};color:${f ? '#110e27' : '#a9a1d6'}">${f ? '⚗' : '?'}</span><span><h3>${f ? r.n : 'Recette inconnue'}</h3><p>${f ? r.d : r.h}</p>${f ? `<p class="rx-form">${formula}</p>` : ''}</span>${f ? `<button class="btn" data-rx="drink" data-r="${r.id}" ${q ? '' : 'disabled'}>Boire (${q})</button>` : '<span></span>'}</div>`; }).join('');
-  return `<p class="rx-h">Choisis trois ingrédients, puis brasse. Touche une recette connue pour remettre ses ingrédients dans le chaudron. Chaque brassage coûte <b>${fmt(c)}</b> Éther. Recettes trouvées : <b>${s.alc.found.length}/${REC.length}</b>.</p>
+    return `<div class="item${f ? ' rx-rec' : ''}" ${f ? `data-rx="prep" data-r="${r.id}"` : ''} style="${f ? '' : 'cursor:default;opacity:.6'}"><span class="sig" style="background:${f ? '#f2c66d' : '#3a3172'};color:${f ? '#110e27' : '#a9a1d6'}">${f ? '⚗' : '?'}</span><span><h3>${f ? r.n : 'Recette inconnue'}</h3><p>${f ? r.d + ' · digestion ' + r.cd + ' min' : r.h}</p>${f ? `<p class="rx-form">${formula}</p>` : ''}</span>${f ? (() => { const w = ((s.alc.cd || {})[r.id] || 0) - now(); return w > 0 ? `<button class="btn" disabled data-rxcd="${r.id}">${Math.ceil(w / 60000)} min</button>` : `<button class="btn" data-rx="drink" data-r="${r.id}" ${q ? '' : 'disabled'}>Boire (${q})</button>`; })() : '<span></span>'}</div>`; }).join('');
+  return `<p class="rx-h">Choisis trois ingrédients, puis brasse. Touche une recette connue pour remettre ses ingrédients dans le chaudron. Après avoir bu un élixir, il faut le digérer avant d’en reboire. Chaque brassage coûte <b>${fmt(c)}</b> Éther. Recettes trouvées : <b>${s.alc.found.length}/${REC.length}</b>.</p>
   <div class="rx-slots">${slots}</div><div class="rx-ings">${ings}</div>
   <div class="rx-row"><button class="btn" data-rx="brew" ${sl.length === 3 && s.ether >= c ? '' : 'disabled'}>Brasser</button></div>
   <p class="rx-say">${esc(say)}</p>${book}`;
@@ -90,11 +90,12 @@ function brew() {
   s.alc.slots = [];
 }
 function drink(id) {
-  const s = st(); if (!s.alc.inv[id]) return; s.alc.inv[id]--;
-  const t = now();
+  const s = st(); if (!s.alc.inv[id]) return; const t = now(); s.alc.cd = s.alc.cd || {};
+  if ((s.alc.cd[id] || 0) > t) return;
+  s.alc.inv[id]--; s.alc.cd[id] = t + REC.find(r => r.id === id).cd * 60000;
   if (id === 'vigueur') s.buffs.vigueur = t + 120000;
   if (id === 'foudre') s.buffs.foudre = t + 60000;
-  if (id === 'etoile') A().gain(A().prod() * 1200);
+  if (id === 'etoile') A().gain(A().prod() * 600);
   if (id === 'voyageur') { if (s.exp) s.exp.end = t; }
   if (id === 'cometes') { A().spawnComet(); setTimeout(() => A().spawnComet(), 1500); setTimeout(() => A().spawnComet(), 3000); }
   if (id === 'relique') s.relics += 2;
@@ -255,7 +256,7 @@ return {
   },
   rank(R) { const T = { 5: ['alc', 'baron'], 6: ['dom', 'comte'], 7: ['con', 'duc'], 8: ['cst', 'roi'] }[R]; if (T) { A().tab = T[0]; A().story(T[1]); } },
   scene(R) { return kingdom(R); },
-  tick() { const w = document.querySelector('[data-rxw]'); if (w) { const t = st().dec.next - now(); if (t <= 0) A().build(); else w.textContent = Math.ceil(t / 1000) + ' s'; } },
+  tick() { const cdb = document.querySelector('[data-rxcd]'); if (cdb && ((st().alc.cd || {})[cdb.dataset.rxcd] || 0) <= now()) A().build(); const w = document.querySelector('[data-rxw]'); if (w) { const t = st().dec.next - now(); if (t <= 0) A().build(); else w.textContent = Math.ceil(t / 1000) + ' s'; } },
   catchup(R) { return [['baron', R >= 5], ['comte', R >= 6], ['duc', R >= 7], ['roi', R >= 8], ['renaissance', st().rebirths > 0]]; }
 };
 })();
