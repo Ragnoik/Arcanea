@@ -55,6 +55,15 @@ header{display:flex;align-items:center;gap:12px}
 @keyframes drift{0%{opacity:0;transform:scale(.4)}8%{opacity:1;transform:scale(1)}85%{opacity:1}100%{opacity:0;transform:translate(-40px,30px) scale(.8)}}
 .panel{display:flex;flex-direction:column;background:#0b0920cc;border:1px solid var(--line);border-bottom:0;border-radius:18px 18px 0 0;margin:0 -14px;min-height:0}
 .list{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:12px 12px max(8px,env(safe-area-inset-bottom))}
+.tabrow{display:flex;flex:none;border-bottom:1px solid var(--line)}
+.tabrow .tabs{flex:1;border-bottom:0}
+.fsbtn{flex:none;width:52px;min-height:54px;background:none;border:0;border-left:1px solid var(--line);color:var(--gold);font-size:22px;cursor:pointer}
+.fullbar{display:none;align-items:baseline;justify-content:space-between;gap:10px;padding:10px 16px 8px}
+.fullbar b{font:700 22px "Cinzel",serif;color:var(--ether)}
+.fullbar span{color:var(--dim);font-size:13px;text-align:right}
+.panel.full{position:fixed;inset:0;z-index:7;margin:0;border-radius:0;border:0;max-height:none;padding-top:env(safe-area-inset-top);background:#0b0920}
+.panel.full .list{max-height:none}
+.panel.full .fullbar{display:flex}
 .tabs{display:flex;flex:none;border-bottom:1px solid var(--line);overflow-x:auto}
 .tabs button{flex:1;min-height:54px;background:none;border:0;color:var(--dim);font:700 14px "Nunito Sans",sans-serif;cursor:pointer}
 .tabs button{flex:1 0 auto;padding:0 12px}
@@ -181,9 +190,10 @@ header{display:flex;align-items:center;gap:12px}
   </svg>
  </section>
  <section class="panel" id="panel" hidden>
-  <nav class="tabs" id="tabs" role="tablist"></nav>
+  <div class="fullbar" id="fullbar"><b id="fullEther"></b><span id="fullRate"></span></div>
+  <div class="tabrow"><nav class="tabs" id="tabs" role="tablist"></nav><button class="fsbtn" id="fsbtn" aria-label="Afficher le panneau en plein écran" title="Plein écran">⤢</button></div>
   <div class="list"><div id="list"></div>
-  <div class="foot"><span id="saved">Sauvegarde locale</span><span id="ver" style="opacity:.6">v10</span><button id="reset">Recommencer la partie</button></div></div>
+  <div class="foot"><span id="saved">Sauvegarde locale</span><span id="ver" style="opacity:.6">v11</span><button id="reset">Recommencer la partie</button></div></div>
  </section>
 </div>
 <button class="talk" id="talk" aria-live="polite"><span class="pf" id="tPf"></span><span><b id="tName"></b><p id="tText"></p><small id="tNext">Toucher pour continuer</small></span></button>
@@ -352,8 +362,10 @@ function build(){scene();const t=tabsAvail();$('panel').hidden=!t.length;$('reli
   return `<div class="exp"><h3>${x.n}</h3><p>${x.d} Butin : ${x.r} relique${x.r>1?'s':''} et l'équivalent de ${x.e} s de production. Chaque relique ajoute 3 % à toute la production.</p><div class="row"><span style="color:var(--dim);font-size:13px">${run?'Héros en route':'Une expédition à la fois'}</span>${st}</div></div>`}).join('')}
  if(tab==='ach'){h=`<p class="empty" style="padding:4px 8px 12px">${S.ach.length} succès sur ${ACH.length}. Ils ne donnent aucun bonus : seulement la gloire.</p>`+ACH.map(a=>{const ok=S.ach.includes(a.id);return `<div class="item${ok?'':' no'}" style="cursor:default"><span class="sig" style="background:${ok?'#f2c66d':'#3a3172'};color:${ok?'#110e27':'#a9a1d6'}">${ok?'★':'?'}</span><span><h3>${ok||!a.s?a.n:'Succès secret'}</h3><p>${ok||!a.s?a.d:a.h}</p></span><span></span></div>`}).join('')}
  if(tab==='lore'){h=`<p class="empty" style="padding:4px 8px 12px">Les scènes déjà vécues. Touchez-en une pour la revoir.</p>`+S.seen.filter(id=>STORY[id]).map((id,i)=>`<button class="item" data-scene="${id}">${(w=>w&&document.getElementById('p-'+w)?`<span class="sig pt" style="background:radial-gradient(circle at 50% 40%,${WHO[w][1]}77,#1d1842 75%)"><svg viewBox="0 0 48 48" aria-hidden="true"><use href="#p-${w}"/></svg></span>`:`<span class="sig" style="background:#2a2160;color:var(--gold)">${i+1}</span>`)((STORY[id].l.find(x=>x[0]!=='nar')||[])[0])}<span><h3>${STORY[id].t}</h3><p>${STORY[id].l.length} répliques</p></span><span></span></button>`).join('')}
- const xr=X.render(tab);if(xr!==null)h=xr;
+ applyFull();const xr=X.render(tab);if(xr!==null)h=xr;
  $('list').innerHTML=h;draw()}
+function applyFull(){const f=!!S.full;$('panel').classList.toggle('full',f);$('fsbtn').textContent=f?'⤡':'⤢';$('fsbtn').setAttribute('aria-label',f?'Revenir à la vue normale':'Afficher le panneau en plein écran');$('fsbtn').title=f?'Vue normale':'Plein écran'}
+$('fsbtn').addEventListener('click',()=>{S.full=!S.full;applyFull();draw()});
 $('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b){tab=b.dataset.t;build()}});
 $('list').addEventListener('click',e=>{if(X.click(e))return;const qb=e.target.closest('[data-q]');if(qb){buyN=qb.dataset.q==='max'?'max':+qb.dataset.q;try{localStorage.setItem('arcanea-qty',buyN)}catch(x){}build();return}
  const b=e.target.closest('[data-buy],[data-rune],[data-go],[data-claim],[data-scene]');if(!b)return;if(b.dataset.scene){story(b.dataset.scene,1);return}
@@ -369,7 +381,7 @@ function spawnComet(){if(S.rank<3)return;if(document.hidden){scheduleComet(10);r
  const born=Date.now();b.addEventListener('pointerdown',e=>{e.preventDefault();b.remove();S.comets++;story('comete');if(Date.now()-born>8000)flags.last=1;if(S.frenzy>Date.now())flags.double=1;if(Math.random()<.5){S.frenzy=Date.now()+20000;toast('Frénésie astrale !','Production et toucher ×5 pendant 20 secondes')}else{const g=Math.max(prod()*60,tapPow()*40,25);gain(g);toast("Pluie d'éther !",'+'+fmt(g)+' Éther')}draw()});
  document.body.appendChild(b);setTimeout(()=>b.remove(),10000);scheduleComet()}
 // Affichage
-function draw(){$('ether').firstChild.nodeValue=fmt(S.ether);const p=prod();$('rate').textContent=fmt(p)+' par seconde · '+fmt(tapPow())+' par toucher';
+function draw(){$('ether').firstChild.nodeValue=fmt(S.ether);const p=prod();if(S.full){$('fullEther').textContent=fmt(S.ether)+' Éther';$('fullRate').textContent=fmt(p)+'/s · '+fmt(tapPow())+' par toucher'}$('rate').textContent=fmt(p)+' par seconde · '+fmt(tapPow())+' par toucher';
  const fz=S.frenzy-Date.now();$('boost').textContent=[fz>0?'Frénésie ×5 · '+Math.ceil(fz/1000)+' s':'',X.boost()].filter(Boolean).join(' · ');
  const r=RANKS[S.rank],n=RANKS[S.rank+1]||null;$('rankName').textContent=r[0];
  if(n){$('rankBar').style.width=Math.min(100,(S.total-r[1])/(n[1]-r[1])*100)+'%';$('rankNext').textContent='Prochain rang à '+fmt(n[1])+' Éther gagnés · récompense : ???'}else{$('rankBar').style.width='100%';$('rankNext').textContent='Rang suprême. Constellations : '+(S.cons||[]).length+'/6'}
@@ -389,7 +401,7 @@ if(S.rank>=3)scheduleComet(20);
 build();
 [['intro',1],['voix',S.taps>=10],['fermier',S.rank>=1],['pip',S.bought>=1],['orvin',S.rank>=2],['gaubert',S.rank>=3],['comete',S.comets>=1],['chevalier',S.rank>=4],['plume',S.exps>=1],...X.catchup(S.rank)].forEach(([id,ok])=>{if(ok)story(id)});
 // Mise à jour : sw.js jamais pris dans le cache HTTP, vérifié à chaque retour dans l'appli ; quand une nouvelle version prend la main, on sauvegarde puis on recharge une fois.
-const VER=10;$('saved').title='Version '+VER;
+const VER=11;$('saved').title='Version '+VER;
 try{if('serviceWorker' in navigator&&window.top===window&&location.protocol==='https:'){const had=!!navigator.serviceWorker.controller;let rl=0;
  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!rl){rl=1;save();location.reload()}});
  navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{const up=()=>r.update().catch(()=>{});document.addEventListener('visibilitychange',()=>{if(!document.hidden)up()});setInterval(up,30*60e3)}).catch(()=>{})}}catch(e){}

@@ -132,7 +132,7 @@ function renderDom() {
   const s = st(), d = s.dom, ds = domStats(), c = bldCost();
   const grid = d.grid.map((b, i) => { const B = BLD.find(x => x.id === b); return `<button class="rx-tile" data-rx="tile" data-i="${i}" style="${B ? `background:${B.col}` : ''}" aria-label="${B ? B.n : 'Terrain libre'}">${B ? B.l : ''}</button>`; }).join('');
   const pal = BLD.map(b => `<button class="item${d.pick === b.id ? ' on' : ''}" data-rx="pick" data-b="${b.id}"><span class="sig" style="background:${b.col}">${b.l}</span><span><h3>${b.n}</h3><p>${b.d}</p></span></button>`).join('');
-  return `<div class="rx-top"><button class="btn" data-rx="close">← Retour au cristal</button><b data-rxe="1">${fmt(s.ether)}</b></div><p class="rx-h">Choisis un bâtiment, puis touche un terrain libre. Prochain bâtiment : <b>${fmt(c)}</b> Éther. Bonus du domaine : <b>+${Math.round(ds.p)} %</b> de production, <b>+${ds.t} %</b> au toucher.</p>
+  return `<p class="rx-h">Choisis un bâtiment, puis touche un terrain libre. Prochain bâtiment : <b>${fmt(c)}</b> Éther. Bonus du domaine : <b>+${Math.round(ds.p)} %</b> de production, <b>+${ds.t} %</b> au toucher.</p>
   <div class="rx-grid">${grid}</div><div class="rx-pal">${pal}</div>
   <p class="rx-h" style="margin-top:12px">Le voisinage compte : place les moulins contre les fermes, les maisons ensemble, la bibliothèque près d'une tour.</p>`;
 }
@@ -243,7 +243,7 @@ return {
   cometMul() { return domStats().cm * decC(); },
   boost() { const s = st(), o = []; if (buff('vigueur')) o.push('Vigueur ×3 · ' + Math.ceil((s.buffs.vigueur - now()) / 1000) + ' s'); if (buff('foudre')) o.push('Foudre ×10 · ' + Math.ceil((s.buffs.foudre - now()) / 1000) + ' s'); return o.join(' · '); },
   tabs(t, R) { if (R >= 5) t.push(['alc', 'Alchimie']); if (R >= 6) t.push(['dom', 'Domaine']); if (R >= 7) t.push(['con', 'Conseil']); if (R >= 8 || st().rebirths) t.push(['cst', 'Constellations']); return t; },
-  render(tab) { st(); const pn = document.getElementById('panel'); if (pn) pn.classList.toggle('rx-full', tab === 'dom'); if (tab === 'alc') return renderAlc(); if (tab === 'dom') return renderDom(); if (tab === 'con') return renderCon(); if (tab === 'cst') return renderCst(); return null; },
+  render(tab) { st(); if (tab === 'alc') return renderAlc(); if (tab === 'dom') return renderDom(); if (tab === 'con') return renderCon(); if (tab === 'cst') return renderCst(); return null; },
   click(e) {
     const b = e.target.closest('[data-rx]'); if (!b) return false; const s = st(), a = b.dataset.rx;
     if (a === 'ing' && s.alc.slots.length < 3) s.alc.slots.push(b.dataset.g);
@@ -261,7 +261,7 @@ return {
   },
   rank(R) { const T = { 5: ['alc', 'baron'], 6: ['dom', 'comte'], 7: ['con', 'duc'], 8: ['cst', 'roi'] }[R]; if (T) { A().tab = T[0]; A().story(T[1]); } },
   scene(R) { return kingdom(R); },
-  tick() { const e = document.querySelector('[data-rxe]'); if (e) e.textContent = fmt(A().S.ether) + ' Éther'; const cdb = document.querySelector('[data-rxcd]'); if (cdb && ((st().alc.cd || {})[cdb.dataset.rxcd] || 0) <= now()) A().build(); const w = document.querySelector('[data-rxw]'); if (w) { const t = st().dec.next - now(); if (t <= 0) A().build(); else w.textContent = Math.ceil(t / 1000) + ' s'; } },
+  tick() { const cdb = document.querySelector('[data-rxcd]'); if (cdb && ((st().alc.cd || {})[cdb.dataset.rxcd] || 0) <= now()) A().build(); const w = document.querySelector('[data-rxw]'); if (w) { const t = st().dec.next - now(); if (t <= 0) A().build(); else w.textContent = Math.ceil(t / 1000) + ' s'; } },
   catchup(R) { return [['baron', R >= 5], ['comte', R >= 6], ['duc', R >= 7], ['roi', R >= 8], ['renaissance', st().rebirths > 0]]; }
 };
 })();
