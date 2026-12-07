@@ -148,8 +148,10 @@ header{display:flex;align-items:center;gap:12px}
 <button class="talk" id="talk" aria-live="polite"><span class="pf" id="tPf"></span><span><b id="tName"></b><p id="tText"></p><small id="tNext">Toucher pour continuer</small></span></button>
 <div class="toast" id="toast"></div>
 <div class="modal" id="modal"><div><h2 id="mTitle"></h2><p id="mText"></p><button class="btn" id="mOk">Continuer</button></div></div>
+<script src="royaume.js"></script>
 <script>
 {
+const X=Object.assign({mul:()=>1,tapMul:()=>1,expMul:()=>1,cometMul:()=>1,boost:()=>'',tabs:t=>t,render:()=>null,click:()=>false,rank:()=>{},scene:()=>[],tick:()=>{},catchup:()=>[],STORY:{},WHO:{}},window.ARCX||{});
 const FAM=[
  {id:'luciole',n:"Luciole d'éther",d:"Petite lumière curieuse qui butine le cristal.",c:15,p:.1,col:'#b9f3ff'},
  {id:'gnome',n:'Gnome carrier',d:"Extrait l'éther brut des veines de la colline.",c:100,p:1,col:'#a6e3a1'},
@@ -181,6 +183,7 @@ const STORY={
  comete:{t:'Fais un vœu',l:[['pip',"Une étoile filante ! Fais un vœu ! Non, attends, ATTRAPE-LA !"],['ly',"Bien joué. Chaque fragment rendu au ciel me rend un peu plus forte."]]},
  chevalier:{t:"L'adoubement",l:[['ga',"À genoux. … Non, l'autre genou. Voilà. Je te fais chevalier du Cristal."],['ga',"Des héros attendent tes ordres. Envoie-les fouiller les ruines : ils rapporteront des reliques de l'ancien royaume."],['ly',"Les ruines de la Tour Brisée… Fais attention. Ce qui a éteint le ciel n'est peut-être pas parti."]]},
  plume:{t:'La plume noire',l:[['ga',"Les héros sont revenus avec des reliques… et ceci : une plume noire, froide comme la glace."],['ly',"…Le Mange-Étoiles. Il est encore là. Il faut aller plus vite."],['hu',"Bon. Je vais faire de la soupe. On ne sauve pas le ciel le ventre vide."],['nar',"À suivre… La suite de l'histoire viendra avec les prochains rangs."]]}};
+Object.assign(STORY,X.STORY);Object.assign(WHO,X.WHO);
 let talkQ=[],talkI=0,talkId=null;
 function story(id,replay){if(!replay&&S.seen.includes(id))return;if(!replay){S.seen.push(id);if(S.seen.length===1||tab==='lore')setTimeout(build,0)}if(talkId===id||talkQ.includes(id))return;talkQ.push(id);if(!talkId)nextScene()}
 function nextScene(){talkId=talkQ.shift()||null;talkI=0;$('talk').classList.toggle('on',!!talkId);if(talkId)showLine()}
@@ -219,16 +222,17 @@ let S=FRESH();
 try{const x=JSON.parse(localStorage.getItem(KEY));if(x)S=Object.assign(S,x)}catch(e){}
 const $=id=>document.getElementById(id);
 let tab='fam';
+window.ARC={get S(){return S},set S(v){S=v;build()},get tab(){return tab},set tab(v){tab=v},build:()=>build(),gain:x=>gain(x),prod:()=>prod(),fmt:x=>fmt(x),toast:(a,b)=>toast(a,b),story:(i,r)=>story(i,r),spawnComet:()=>spawnComet(),save:()=>save(),FRESH,WHO};
 function fmt(n){if(n<1000)return n<100&&n%1?n.toFixed(1).replace('.',','):Math.floor(n).toLocaleString('fr-FR');const u=['k','M','G','T','P','E'];let i=-1;while(n>=1000&&i<u.length-1){n/=1000;i++}if(n>=1000){let e=Math.floor(Math.log10(n)/3);n/=1000**e;return n.toFixed(2).replace('.',',')+' '+String.fromCharCode(97+Math.floor((e-1)/26))+String.fromCharCode(97+(e-1)%26)}return n.toFixed(n<10?2:n<100?1:0).replace('.',',')+' '+u[i]}
 const has=id=>S.runes.includes(id);
 const famMul=id=>RUNES.filter(r=>r.fam===id&&has(r.id)).length;
 const relicMul=()=>1+.03*S.relics;
 const frenzy=()=>S.frenzy>Date.now()?5:1;
-function prod(){return FAM.reduce((s,f)=>s+f.p*(S.own[f.id]||0)*2**famMul(f.id),0)*relicMul()*frenzy()}
-function tapPow(){let t=1;RUNES.forEach(r=>{if(r.tap&&has(r.id))t*=r.tap});t*=relicMul();if(has('t3'))t+=prod()/frenzy()*.01;return t*frenzy()}
+function prod(){return FAM.reduce((s,f)=>s+f.p*(S.own[f.id]||0)*2**famMul(f.id),0)*relicMul()*frenzy()*X.mul()}
+function tapPow(){let t=1;RUNES.forEach(r=>{if(r.tap&&has(r.id))t*=r.tap});t*=relicMul()*X.tapMul();if(has('t3'))t+=prod()/frenzy()*.01;return t*frenzy()}
 const cost=f=>Math.ceil(f.c*1.15**(S.own[f.id]||0));
 function gain(x){S.ether+=x;S.total+=x;checkRank()}
-function checkRank(){while(S.rank<4&&S.total>=RANKS[S.rank+1][1]){S.rank++;const r=RANKS[S.rank];toast('Nouveau rang : '+r[0],r[2]);if(S.rank===1){tab='fam';story('fermier')}if(S.rank===2){tab='runes';story('orvin')}if(S.rank===3){scheduleComet(8);story('gaubert')}if(S.rank===4){tab='exp';story('chevalier')}build()}}
+function checkRank(){while(S.rank<8&&S.total>=RANKS[S.rank+1][1]){S.rank++;const r=RANKS[S.rank];toast('Nouveau rang : '+r[0],r[2]);if(S.rank===1){tab='fam';story('fermier')}if(S.rank===2){tab='runes';story('orvin')}if(S.rank===3){scheduleComet(8);story('gaubert')}if(S.rank===4){tab='exp';story('chevalier')}X.rank(S.rank);build()}}
 function toast(t,s){const el=$('toast');el.innerHTML='<b></b><span></span>';el.firstChild.textContent=t;el.lastChild.textContent=s;el.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>el.classList.remove('on'),3200)}
 function modal(t,s){$('mTitle').textContent=t;$('mText').textContent=s;$('modal').classList.add('on')}
 $('mOk').onclick=()=>$('modal').classList.remove('on');
@@ -251,15 +255,17 @@ function sceneItems(){const o=id=>S.own[id]||0,R=S.rank,it=[];
  for(let i=0;i<Math.min(o('golem'),3);i++)it.push(['o'+i,`<g transform="translate(${170+i*16} 96)"><rect x="0" y="-12" width="10" height="12" rx="2" fill="#8e8aa6"/><rect x="2" y="-17" width="6" height="5" fill="#8e8aa6"/><rect x="3" y="-15" width="1.5" height="1.5" fill="#7ce8ff"/><rect x="5.5" y="-15" width="1.5" height="1.5" fill="#7ce8ff"/></g>`]);
  if(o('wyverne'))it.push(['wy','<path d="M330 24 q10 -8 20 0 q-6 -2 -10 4 q-4 -6 -10 -4Z M340 26 l12 3" fill="#9fb3ff" stroke="#9fb3ff" stroke-width="1"/>']);
  if(o('archimage'))it.push(['am','<circle cx="272" cy="2" r="5" fill="#e0a8ff" opacity=".6" class="tw"/>']);
+ it.push(...X.scene(R));
  return it}
 function scene(){const g=$('sceneK'),want=sceneItems(),keys=new Set(want.map(w=>w[0]));
  [...g.children].forEach(c=>{if(!keys.has(c.dataset.k))c.remove()});
  want.forEach(([k,svg])=>{if(!g.querySelector(`[data-k="${k}"]`)){const e=document.createElementNS('http://www.w3.org/2000/svg','g');e.setAttribute('class','k');e.dataset.k=k;e.innerHTML=svg;g.appendChild(e)}})}
 // Onglets et listes
-function tabsAvail(){const t=[];if(S.rank>=1)t.push(['fam','Familiers']);if(S.rank>=2)t.push(['runes','Runes']);if(S.rank>=4)t.push(['exp','Expéditions']);if(S.ach.length)t.push(['ach','Succès']);if(S.seen.length)t.push(['lore','Chroniques']);return t}
+function tabsAvail(){const t=[];if(S.rank>=1)t.push(['fam','Familiers']);if(S.rank>=2)t.push(['runes','Runes']);if(S.rank>=4)t.push(['exp','Expéditions']);X.tabs(t,S.rank);if(S.ach.length)t.push(['ach','Succès']);if(S.seen.length)t.push(['lore','Chroniques']);return t}
 function visibleRunes(){return RUNES.filter(r=>!has(r.id)&&(r.fam?(S.own[r.fam]||0)>=r.own:S.total>=(r.req||0))).sort((a,b)=>a.c-b.c)}
 function build(){scene();const t=tabsAvail();$('panel').hidden=!t.length;$('relicBox').hidden=S.rank<4;if(!t.length)return;if(!t.some(x=>x[0]===tab))tab=t[0][0];
  $('tabs').innerHTML=t.map(([k,n])=>`<button role="tab" data-t="${k}" aria-selected="${k===tab}">${n}</button>`).join('');
+ {const sel=$('tabs').querySelector('[aria-selected=true]');if(sel){const tb=$('tabs');tb.scrollLeft=Math.max(0,sel.offsetLeft-tb.clientWidth/2+sel.clientWidth/2)}}
  let h='';
  if(tab==='fam'){const shown=FAM.filter((f,i)=>i===0||(S.own[FAM[i-1].id]||0)>0||S.total>=f.c*.5);
   h=shown.map(f=>`<button class="item" data-buy="${f.id}"><span class="sig" style="background:${f.col}">${f.n[0]}</span><span><h3>${f.n} <small style="color:var(--gold)">${S.own[f.id]||0}</small></h3><p>${f.d}</p></span><span class="cost" data-c="${f.id}"></span></button>`).join('');
@@ -271,15 +277,16 @@ function build(){scene();const t=tabsAvail();$('panel').hidden=!t.length;$('reli
   return `<div class="exp"><h3>${x.n}</h3><p>${x.d} Butin : ${x.r} relique${x.r>1?'s':''} et l'équivalent de ${x.e} s de production. Chaque relique ajoute 3 % à toute la production.</p><div class="row"><span style="color:var(--dim);font-size:13px">${run?'Héros en route':'Une expédition à la fois'}</span>${st}</div></div>`}).join('')}
  if(tab==='ach'){h=`<p class="empty" style="padding:4px 8px 12px">${S.ach.length} succès sur ${ACH.length}. Ils ne donnent aucun bonus : seulement la gloire.</p>`+ACH.map(a=>{const ok=S.ach.includes(a.id);return `<div class="item${ok?'':' no'}" style="cursor:default"><span class="sig" style="background:${ok?'#f2c66d':'#3a3172'};color:${ok?'#110e27':'#a9a1d6'}">${ok?'★':'?'}</span><span><h3>${ok||!a.s?a.n:'Succès secret'}</h3><p>${ok||!a.s?a.d:a.h}</p></span><span></span></div>`}).join('')}
  if(tab==='lore'){h=`<p class="empty" style="padding:4px 8px 12px">Les scènes déjà vécues. Touchez-en une pour la revoir.</p>`+S.seen.filter(id=>STORY[id]).map((id,i)=>`<button class="item" data-scene="${id}"><span class="sig" style="background:#2a2160;color:var(--gold)">${i+1}</span><span><h3>${STORY[id].t}</h3><p>${STORY[id].l.length} répliques</p></span><span></span></button>`).join('')}
+ const xr=X.render(tab);if(xr!==null)h=xr;
  $('list').innerHTML=h;draw()}
 $('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b){tab=b.dataset.t;build()}});
-$('list').addEventListener('click',e=>{const b=e.target.closest('[data-buy],[data-rune],[data-go],[data-claim],[data-scene]');if(!b)return;if(b.dataset.scene){story(b.dataset.scene,1);return}
+$('list').addEventListener('click',e=>{if(X.click(e))return;const b=e.target.closest('[data-buy],[data-rune],[data-go],[data-claim],[data-scene]');if(!b)return;if(b.dataset.scene){story(b.dataset.scene,1);return}
  if(b.dataset.buy){const f=FAM.find(f=>f.id===b.dataset.buy),c=cost(f);if(S.ether>=c){S.ether-=c;S.own[f.id]=(S.own[f.id]||0)+1;S.bought++;if(S.bought===1)story('pip');build()}}
  if(b.dataset.rune){const r=RUNES.find(r=>r.id===b.dataset.rune);if(S.ether>=r.c){S.ether-=r.c;S.runes.push(r.id);build()}}
- if(b.dataset.go&&!S.exp){const x=EXP.find(x=>x.id===b.dataset.go);S.exp={id:x.id,end:Date.now()+x.m*60000};build()}
+ if(b.dataset.go&&!S.exp){const x=EXP.find(x=>x.id===b.dataset.go);S.exp={id:x.id,end:Date.now()+x.m*60000*X.expMul()};build()}
  if(b.dataset.claim&&S.exp){const x=EXP.find(x=>x.id===S.exp.id);const p=prod()/frenzy();const g=Math.max(p*x.e,50*x.r);S.exp=null;S.exps++;story('plume');S.relics+=x.r;gain(g);modal('Retour d\'expédition','Vos héros rapportent '+x.r+' relique'+(x.r>1?'s':'')+' et '+fmt(g)+' Éther.');build()}});
 // Comètes
-function scheduleComet(s){clearTimeout(scheduleComet.h);scheduleComet.h=setTimeout(spawnComet,(s||45+Math.random()*45)*1000)}
+function scheduleComet(s){clearTimeout(scheduleComet.h);scheduleComet.h=setTimeout(spawnComet,(s||(45+Math.random()*45)*X.cometMul())*1000)}
 function spawnComet(){if(S.rank<3)return;if(document.hidden){scheduleComet(10);return}const b=document.createElement('button');b.className='comet';b.setAttribute('aria-label',"Attraper la comète d'éther");
  b.innerHTML='<svg viewBox="0 0 64 64"><path d="M4 8 L36 30" stroke="#f2c66d" stroke-width="6" stroke-linecap="round" opacity=".35"/><path d="M14 10 L38 28" stroke="#fff3c4" stroke-width="3" stroke-linecap="round" opacity=".6"/><circle cx="42" cy="34" r="12" fill="#f2c66d"/><circle cx="38" cy="30" r="5" fill="#fff8e0"/></svg>';
  b.style.left=(10+Math.random()*70)+'vw';b.style.top=(12+Math.random()*50)+'vh';
@@ -287,15 +294,15 @@ function spawnComet(){if(S.rank<3)return;if(document.hidden){scheduleComet(10);r
  document.body.appendChild(b);setTimeout(()=>b.remove(),10000);scheduleComet()}
 // Affichage
 function draw(){$('ether').firstChild.nodeValue=fmt(S.ether);const p=prod();$('rate').textContent=fmt(p)+' par seconde · '+fmt(tapPow())+' par toucher';
- const fz=S.frenzy-Date.now();$('boost').textContent=fz>0?'Frénésie ×5 · '+Math.ceil(fz/1000)+' s':'';
- const r=RANKS[S.rank],n=S.rank<4?RANKS[S.rank+1]:null;$('rankName').textContent=r[0];
- if(n){$('rankBar').style.width=Math.min(100,(S.total-r[1])/(n[1]-r[1])*100)+'%';$('rankNext').textContent=S.rank>=4?'La suite du royaume arrive dans une prochaine version':'Prochain rang à '+fmt(n[1])+' Éther gagnés · récompense : ???'}else{$('rankBar').style.width='100%';$('rankNext').textContent='La suite du royaume arrive dans une prochaine version'}
+ const fz=S.frenzy-Date.now();$('boost').textContent=[fz>0?'Frénésie ×5 · '+Math.ceil(fz/1000)+' s':'',X.boost()].filter(Boolean).join(' · ');
+ const r=RANKS[S.rank],n=RANKS[S.rank+1]||null;$('rankName').textContent=r[0];
+ if(n){$('rankBar').style.width=Math.min(100,(S.total-r[1])/(n[1]-r[1])*100)+'%';$('rankNext').textContent='Prochain rang à '+fmt(n[1])+' Éther gagnés · récompense : ???'}else{$('rankBar').style.width='100%';$('rankNext').textContent='Rang suprême. Constellations : '+(S.cons||[]).length+'/6'}
  $('relics').textContent=S.relics;
  document.querySelectorAll('[data-buy]').forEach(b=>{const f=FAM.find(f=>f.id===b.dataset.buy),c=cost(f);b.classList.toggle('no',S.ether<c);b.querySelector('.cost').innerHTML=fmt(c)+'<small>+'+fmt(f.p*2**famMul(f.id)*relicMul())+'/s</small>'});
  document.querySelectorAll('[data-rune]').forEach(b=>b.classList.toggle('no',S.ether<RUNES.find(r=>r.id===b.dataset.rune).c));
  const tm=document.querySelector('[data-timer]');if(tm&&S.exp){const s=Math.max(0,Math.ceil((S.exp.end-Date.now())/1000));tm.textContent=Math.floor(s/60)+' min '+String(s%60).padStart(2,'0')+' s';if(!s)build()}}
 let lastRunes=-1;
-setInterval(()=>{gain(prod()/10);if(tab==='runes'){const v=visibleRunes().length;if(v!==lastRunes){lastRunes=v;build();return}}draw()},100);
+setInterval(()=>{gain(prod()/10);X.tick();if(tab==='runes'){const v=visibleRunes().length;if(v!==lastRunes){lastRunes=v;build();return}}draw()},100);
 function save(){S.last=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S));$('saved').textContent='Sauvegardé à '+new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})}catch(e){$('saved').textContent='Sauvegarde indisponible ici'}}
 setInterval(save,10000);setInterval(checkAch,1000);addEventListener('pagehide',save);document.addEventListener('visibilitychange',()=>{if(document.hidden)save()});
 let armed=0;$('reset').onclick=()=>{if(Date.now()-armed<3000){try{localStorage.removeItem(KEY)}catch(e){}S=FRESH();tab='fam';build()}else{armed=Date.now();$('reset').textContent='Toucher encore pour confirmer';setTimeout(()=>$('reset').textContent='Recommencer la partie',3000)}};
@@ -304,7 +311,7 @@ const away=Math.min(Date.now()-S.last,8*3600e3)/1000;S.frenzy=0;
 awayH=away/3600;if(away>30){const g=prod()*away*.5;if(g>=1){gain(g);modal('Pendant votre absence','Vos familiers ont récolté '+fmt(g)+' Éther (50 % de la production, 8 h au plus).')}}
 if(S.rank>=3)scheduleComet(20);
 build();
-[['intro',1],['voix',S.taps>=10],['fermier',S.rank>=1],['pip',S.bought>=1],['orvin',S.rank>=2],['gaubert',S.rank>=3],['comete',S.comets>=1],['chevalier',S.rank>=4],['plume',S.exps>=1]].forEach(([id,ok])=>{if(ok)story(id)});
+[['intro',1],['voix',S.taps>=10],['fermier',S.rank>=1],['pip',S.bought>=1],['orvin',S.rank>=2],['gaubert',S.rank>=3],['comete',S.comets>=1],['chevalier',S.rank>=4],['plume',S.exps>=1],...X.catchup(S.rank)].forEach(([id,ok])=>{if(ok)story(id)});
 try{if('serviceWorker' in navigator&&window.top===window&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
 }
 </script>
