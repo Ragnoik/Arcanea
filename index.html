@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Arcanéa — prototype</title>
+<meta name="claude:search" content="Prototype jouable d'un jeu incrémental fantastique pour mobile. On touche un cristal magique pour récolter de l'Éther, on invoque des familiers qui produisent seuls, on achète des runes, on attrape des comètes et on envoie des héros en expédition. Le joueur monte de rang, de Paysan à Chevalier, chaque rang débloquant une mécanique. Style nuit étoilée, cristal lumineux, genre clicker ou idle game.">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#110e27">
+<link rel="icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Nunito+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: merveilleux nocturne, un peu malicieux, textes courts.
+   IDEA: le carnet d'un paysan devenu gardien d'un cristal, sous un ciel d'étoiles.
+   PICTURE: le Cristal d'Éther, grand et lumineux, au centre de l'écran.
+   COLOUR and TYPE: nuit indigo, violet en soutien, or pour les rangs, cyan pour l'éther ; Cinzel + Nunito Sans.
+   LAYOUT: portrait une main ; compteur en haut, cristal au milieu, panneau et onglets en bas ; deux colonnes au-delà de 900px. */
+:root{color-scheme:dark;--bg:#110e27;--bg2:#1d1842;--card:#231d4d;--line:#3a3172;--ink:#efeaff;--dim:#a9a1d6;--gold:#f2c66d;--ether:#7ce8ff;--bad:#ff8a9a}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{margin:0;background:radial-gradient(1200px 700px at 50% 22%,#2c2470 0%,var(--bg) 60%) fixed,var(--bg);color:var(--ink);font:16px/1.45 "Nunito Sans",system-ui,sans-serif;overflow-x:clip;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.sky{position:fixed;inset:0;pointer-events:none;background-image:radial-gradient(1.5px 1.5px at 12% 18%,#fff8 50%,transparent 51%),radial-gradient(1px 1px at 73% 9%,#fff9 50%,transparent 51%),radial-gradient(1.5px 1.5px at 88% 34%,#fff7 50%,transparent 51%),radial-gradient(1px 1px at 31% 46%,#fff6 50%,transparent 51%),radial-gradient(1px 1px at 58% 27%,#fff8 50%,transparent 51%),radial-gradient(1.5px 1.5px at 6% 63%,#fff5 50%,transparent 51%),radial-gradient(1px 1px at 93% 71%,#fff6 50%,transparent 51%),radial-gradient(1px 1px at 44% 8%,#fff7 50%,transparent 51%)}
+.app{position:relative;max-width:1100px;margin:0 auto;min-height:100%;display:grid;grid-template-rows:auto auto 1fr;padding:max(12px,env(safe-area-inset-top)) 14px 0}
+header{display:flex;align-items:center;gap:12px}
+.rank{flex:1}
+.rank b{font:700 15px "Cinzel",serif;color:var(--gold);letter-spacing:.02em}
+.bar{height:6px;border-radius:3px;background:#ffffff14;margin-top:5px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#c99a3c,var(--gold));transition:width .3s}
+.rank small{display:block;color:var(--dim);font-size:13px;margin-top:3px}
+.relics{font-size:13px;color:var(--dim);text-align:right}
+.relics b{color:var(--gold);font-size:15px}
+.stage{text-align:center;padding-top:10px}
+.ether{font:700 clamp(34px,10vw,48px)/1.05 "Cinzel",serif;color:var(--ether);text-shadow:0 0 24px #7ce8ff55}
+.ether span{font-size:.45em;color:var(--dim);margin-left:4px}
+.rate{color:var(--dim);font-size:14px;margin-top:2px}
+.boost{display:inline-block;margin-top:6px;padding:2px 10px;border-radius:99px;background:#f2c66d22;color:var(--gold);font-size:13px;font-weight:700}
+.boost:empty{display:none}
+.crystalbox{position:relative;width:min(68vw,300px);aspect-ratio:1;margin:8px auto 6px;cursor:pointer;touch-action:none}
+.crystalbox svg{width:100%;height:100%;overflow:visible;transition:transform .08s}
+.crystalbox.hit svg{transform:scale(.94)}
+.halo{position:absolute;inset:8%;border-radius:50%;background:radial-gradient(circle,#7ce8ff44,transparent 65%);animation:breathe 3.2s ease-in-out infinite}
+@keyframes breathe{50%{transform:scale(1.08);opacity:.7}}
+.scene{display:block;width:calc(100% + 28px);margin:-46px -14px 0;aspect-ratio:400/120;position:relative;z-index:-0}
+.scene .k{animation:pop .7s ease-out both;transform-box:fill-box;transform-origin:50% 100%}
+@keyframes pop{from{opacity:0;transform:scale(.6)}}
+.scene .tw{animation:tw 2.6s ease-in-out infinite}
+@keyframes tw{50%{opacity:.35}}
+.crystalbox{z-index:1}
+.float{position:fixed;pointer-events:none;font:700 20px "Cinzel",serif;color:var(--ether);text-shadow:0 0 10px #000;animation:up .9s ease-out forwards;z-index:5}
+@keyframes up{to{transform:translateY(-70px);opacity:0}}
+.comet{position:fixed;z-index:6;width:64px;height:64px;border:0;padding:0;background:none;cursor:pointer;animation:drift 10s linear forwards}
+.comet svg{width:100%;height:100%;filter:drop-shadow(0 0 12px #f2c66d)}
+@keyframes drift{0%{opacity:0;transform:scale(.4)}8%{opacity:1;transform:scale(1)}85%{opacity:1}100%{opacity:0;transform:translate(-40px,30px) scale(.8)}}
+.panel{display:flex;flex-direction:column;background:#0b0920cc;border:1px solid var(--line);border-bottom:0;border-radius:18px 18px 0 0;margin:0 -14px;min-height:260px}
+.list{flex:1;overflow-y:auto;padding:12px 12px 8px;max-height:46vh}
+.tabs{display:flex;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+.tabs button{flex:1;min-height:54px;background:none;border:0;color:var(--dim);font:700 14px "Nunito Sans",sans-serif;cursor:pointer}
+.tabs button[aria-selected=true]{color:var(--gold);box-shadow:inset 0 2px 0 var(--gold)}
+.tabs button:focus-visible,.item:focus-visible,.btn:focus-visible{outline:2px solid var(--ether);outline-offset:2px}
+.item{display:grid;grid-template-columns:44px 1fr auto;gap:10px;align-items:center;width:100%;padding:10px;margin-bottom:8px;background:var(--card);border:1px solid var(--line);border-radius:14px;color:var(--ink);text-align:left;font:inherit;cursor:pointer}
+.item.no{opacity:.5}
+.item .sig{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;font:700 18px "Cinzel",serif;color:#110e27}
+.item h3{margin:0;font-size:16px;font-weight:700}
+.item p{margin:1px 0 0;font-size:13px;color:var(--dim)}
+.item .cost{font-weight:700;color:var(--ether);white-space:nowrap;text-align:right}
+.item .cost small{display:block;color:var(--dim);font-weight:400;font-size:13px}
+.empty{color:var(--dim);font-size:14px;text-align:center;padding:24px 8px}
+.btn{min-height:44px;padding:0 18px;border-radius:12px;border:1px solid var(--gold);background:#f2c66d22;color:var(--gold);font:700 15px "Nunito Sans",sans-serif;cursor:pointer}
+.btn:disabled{opacity:.4}
+.exp{padding:12px;margin-bottom:8px;background:var(--card);border:1px solid var(--line);border-radius:14px}
+.exp h3{margin:0;font-size:16px}.exp p{margin:2px 0 10px;font-size:13px;color:var(--dim)}
+.exp .row{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.toast{position:fixed;left:50%;top:max(14px,env(safe-area-inset-top));transform:translate(-50%,-140%);max-width:min(92vw,420px);padding:12px 16px;border-radius:14px;background:#2a2160;border:1px solid var(--gold);box-shadow:0 10px 30px #0008;z-index:9;transition:transform .35s;text-align:center;font-size:15px}
+.toast.on{transform:translate(-50%,0)}
+.toast b{display:block;font:700 16px "Cinzel",serif;color:var(--gold)}
+.modal{position:fixed;inset:0;background:#000a;display:none;place-items:center;z-index:10;padding:20px}
+.modal.on{display:grid}
+.modal div{max-width:360px;background:var(--bg2);border:1px solid var(--line);border-radius:18px;padding:22px;text-align:center}
+.modal h2{margin:0 0 6px;font:700 20px "Cinzel",serif;color:var(--gold)}
+.foot{display:flex;justify-content:space-between;gap:8px;padding:6px 12px 10px;font-size:13px;color:var(--dim)}
+.foot button{background:none;border:0;color:var(--dim);font:inherit;text-decoration:underline;cursor:pointer;min-height:32px}
+@media(min-width:900px){
+ .app{grid-template-columns:1fr 440px;grid-template-rows:auto 1fr;column-gap:28px;padding-top:24px}
+ header{grid-column:1/-1}
+ .stage{align-self:center}
+ .panel{margin:0;border-radius:18px;border-bottom:1px solid var(--line);align-self:start;margin-top:12px}
+ .list{max-height:62vh}
+}
+@media(prefers-reduced-motion:reduce){.halo,.float,.comet,.scene .k,.scene .tw{animation:none}.float{display:none}}
+</style>
+</head>
+<body>
+<div class="sky"></div>
+<div class="app">
+ <header>
+  <div class="rank"><b id="rankName">Paysan</b><div class="bar"><i id="rankBar"></i></div><small id="rankNext">Prochain rang à 15 Éther gagnés · récompense : ???</small></div>
+  <div class="relics" id="relicBox" hidden>Reliques<br><b id="relics">0</b></div>
+ </header>
+ <section class="stage">
+  <div class="ether" id="ether">0<span>Éther</span></div>
+  <div class="rate" id="rate">0 par seconde · 1 par toucher</div>
+  <div class="boost" id="boost"></div>
+  <div class="crystalbox" id="crystal" role="button" aria-label="Toucher le Cristal d'Éther" tabindex="0">
+   <div class="halo"></div>
+   <svg viewBox="0 0 200 200" aria-hidden="true">
+    <defs>
+     <linearGradient id="gA" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c9f6ff"/><stop offset=".5" stop-color="#7ce8ff"/><stop offset="1" stop-color="#5a46d6"/></linearGradient>
+     <linearGradient id="gB" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9df0ff"/><stop offset="1" stop-color="#3b2aa8"/></linearGradient>
+     <radialGradient id="gC"><stop offset="0" stop-color="#fff" stop-opacity=".9"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+    </defs>
+    <ellipse cx="100" cy="182" rx="46" ry="8" fill="#000" opacity=".35"/>
+    <path d="M100 8 L146 62 L130 160 L100 178 L70 160 L54 62 Z" fill="url(#gB)"/>
+    <path d="M100 8 L146 62 L100 80 Z" fill="#e6fbff" opacity=".85"/>
+    <path d="M100 8 L54 62 L100 80 Z" fill="url(#gA)"/>
+    <path d="M54 62 L100 80 L70 160 Z" fill="#6fd6f5" opacity=".75"/>
+    <path d="M146 62 L100 80 L130 160 Z" fill="#4a37c4" opacity=".8"/>
+    <path d="M100 80 L130 160 L100 178 L70 160 Z" fill="#5b4be0" opacity=".7"/>
+    <path d="M100 8 L54 62 L70 160 L100 178" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="1.5"/>
+    <circle cx="86" cy="48" r="16" fill="url(#gC)"/>
+    <path d="M28 96 l4 -10 l4 10 l10 4 l-10 4 l-4 10 l-4 -10 l-10 -4 Z" fill="#fff" opacity=".7"/>
+    <path d="M164 124 l3 -7 l3 7 l7 3 l-7 3 l-3 7 l-3 -7 l-7 -3 Z" fill="#f2c66d" opacity=".8"/>
+   </svg>
+  </div>
+  <svg class="scene" id="scene" viewBox="0 0 400 120" aria-label="Votre domaine" role="img">
+   <path d="M0 70 Q60 48 130 62 T260 56 T400 60 V120 H0Z" fill="#241d55"/>
+   <path d="M0 92 Q90 74 200 86 T400 80 V120 H0Z" fill="#1c3b47"/>
+   <g id="sceneK"></g>
+  </svg>
+ </section>
+ <section class="panel" id="panel" hidden>
+  <div class="list" id="list"></div>
+  <nav class="tabs" id="tabs" role="tablist"></nav>
+  <div class="foot"><span id="saved">Sauvegarde locale</span><button id="reset">Recommencer la partie</button></div>
+ </section>
+</div>
+<div class="toast" id="toast"></div>
+<div class="modal" id="modal"><div><h2 id="mTitle"></h2><p id="mText"></p><button class="btn" id="mOk">Continuer</button></div></div>
+<script>
+{
+const FAM=[
+ {id:'luciole',n:"Luciole d'éther",d:"Petite lumière curieuse qui butine le cristal.",c:15,p:.1,col:'#b9f3ff'},
+ {id:'gnome',n:'Gnome carrier',d:"Extrait l'éther brut des veines de la colline.",c:100,p:1,col:'#a6e3a1'},
+ {id:'druide',n:'Druide des ronces',d:"Fait pousser des fleurs qui exhalent de l'éther.",c:1100,p:8,col:'#7fd08a'},
+ {id:'golem',n:'Golem runique',d:"Ne dort jamais, ne se plaint jamais. Grince un peu.",c:12000,p:47,col:'#c9b28a'},
+ {id:'wyverne',n:"Wyverne d'orage",d:"Capture l'éther dans les éclairs.",c:130000,p:260,col:'#9fb3ff'},
+ {id:'archimage',n:'Archimage spectral',d:"Un ancien gardien revenu donner un coup de main.",c:1400000,p:1400,col:'#e0a8ff'}];
+const RANKS=[['Paysan',0,''],['Fermier',15,'Familiers débloqués'],['Apprenti-mage',300,'Runes débloquées'],['Écuyer',3000,"Comètes d'éther débloquées"],['Chevalier',25000,'Expéditions débloquées'],['Baron',1e6,''],['Comte',1e8,''],['Duc',1e10,''],['Roi-Mage',1e12,'']];
+const TIER=[[1,10],[5,50],[25,500],[50,5000]];
+const RUNES=[
+ {id:'t1',n:'Gant de cuir tanné',d:'Toucher ×2',c:100,tap:2},
+ {id:'t2',n:'Paume gravée',d:'Toucher ×2',c:1000,tap:2,req:5e2},
+ {id:'t3',n:'Écho du Cristal',d:'Chaque toucher ajoute 1 % de la production par seconde',c:10000,echo:1,req:5e3},
+ {id:'t4',n:'Main du sage',d:'Toucher ×2',c:100000,tap:2,req:5e4}];
+FAM.forEach(f=>TIER.forEach(([k,m],i)=>RUNES.push({id:f.id+i,n:['Rune','Glyphe','Sceau','Sigille'][i]+' — '+f.n,d:f.n+' ×2',c:f.c*m,fam:f.id,own:k})));
+const EXP=[
+ {id:'bois',n:'Patrouille des Bois-Murmures',d:'Une courte ronde autour de la ferme.',m:1,r:1,e:30},
+ {id:'ruines',n:'Ruines de la Tour Brisée',d:'Des salles effondrées pleines de vieux objets.',m:5,r:3,e:180},
+ {id:'antre',n:"L'Antre de la Wyverne de Cendre",d:'Long, dangereux, très rentable.',m:30,r:12,e:1200}];
+const KEY='arcanea-save-v1';
+const famCount=()=>FAM.reduce((a,f)=>a+(S.own[f.id]||0),0);
+let quick=[],awayH=0;const flags={};
+const ACH=[
+ {id:'tap1',n:'Premier contact',d:'Toucher le Cristal une première fois.',t:()=>S.taps>=1},
+ {id:'tap100',n:'Doigt agile',d:'Toucher le Cristal 100 fois.',t:()=>S.taps>=100},
+ {id:'tap1k',n:'Tendinite magique',d:'Toucher le Cristal 1 000 fois.',t:()=>S.taps>=1000},
+ {id:'e1k',n:'Petite fortune',d:'Gagner 1 000 Éther au total.',t:()=>S.total>=1e3},
+ {id:'e100k',n:'Coffres pleins',d:'Gagner 100 000 Éther au total.',t:()=>S.total>=1e5},
+ {id:'e1m',n:'Pluie de mana',d:'Gagner 1 million d’Éther au total.',t:()=>S.total>=1e6},
+ {id:'fam1',n:'Premier compagnon',d:'Invoquer un familier.',t:()=>famCount()>=1},
+ {id:'fam50',n:'Ménagerie',d:'Posséder 50 familiers.',t:()=>famCount()>=50},
+ {id:'luc25',n:'Nuit étoilée',d:'Posséder 25 Lucioles d’éther.',t:()=>(S.own.luciole||0)>=25},
+ {id:'rune1',n:'Premier trait',d:'Graver une rune.',t:()=>S.runes.length>=1},
+ {id:'rune10',n:'Calligraphe',d:'Graver 10 runes.',t:()=>S.runes.length>=10},
+ {id:'rank2',n:'Ça monte',d:'Devenir Apprenti-mage.',t:()=>S.rank>=2},
+ {id:'rank4',n:'Adoubé',d:'Devenir Chevalier.',t:()=>S.rank>=4},
+ {id:'comet1',n:'Vœu exaucé',d:'Attraper une comète d’éther.',t:()=>S.comets>=1},
+ {id:'exp1',n:'Ils sont revenus',d:'Terminer une expédition.',t:()=>S.exps>=1},
+ {id:'fast',n:'Doigts de fée',d:'Toucher 12 fois le Cristal en une seconde.',h:'Il faut être très, très rapide.',s:1,t:()=>quick.length>=12},
+ {id:'ascete',n:'Ascète',d:'Gagner 2 000 Éther sans invoquer un seul familier.',h:'Parfois, refuser l’aide est un exploit.',s:1,t:()=>S.total>=2000&&!S.bought},
+ {id:'balance',n:'Équilibre parfait',d:'Avoir autant de Lucioles que de Gnomes (au moins 10 chacun).',h:'Les petits et les lumineux, en nombre égal.',s:1,t:()=>(S.own.luciole||0)>=10&&S.own.luciole===S.own.gnome},
+ {id:'collec',n:'Bestiaire complet',d:'Posséder au moins un exemplaire des quatre premiers familiers.',h:'Un de chaque, c’est plus joli.',s:1,t:()=>FAM.slice(0,4).every(f=>S.own[f.id])},
+ {id:'miser',n:'Trésor dormant',d:'Garder 50 000 Éther sans les dépenser.',h:'Et si on ne dépensait rien ?',s:1,t:()=>S.ether>=5e4},
+ {id:'last',n:'Sur le fil',d:'Attraper une comète dans ses deux dernières secondes.',h:'Les comètes n’attendent pas… presque.',s:1,t:()=>flags.last},
+ {id:'double',n:'Double étoile',d:'Attraper une comète pendant une Frénésie astrale.',h:'Un coup de chance sur un coup de chance.',s:1,t:()=>flags.double},
+ {id:'night',n:'Noctambule',d:'Jouer entre minuit et 5 h du matin.',h:'Le Cristal brille plus fort la nuit.',s:1,t:()=>new Date().getHours()<5},
+ {id:'away',n:'Le domaine tourne tout seul',d:'Revenir après plus d’une heure d’absence.',h:'Il faut savoir partir.',s:1,t:()=>awayH>=1}];
+function checkAch(){let n=0;ACH.forEach(a=>{if(!S.ach.includes(a.id)&&a.t()){S.ach.push(a.id);n++;toast('Succès : '+a.n,a.d)}});if(n&&(S.ach.length===n||tab==='ach'))build()}
+const FRESH=()=>({ether:0,total:0,own:{},runes:[],rank:0,relics:0,exp:null,frenzy:0,taps:0,comets:0,bought:0,exps:0,ach:[],last:Date.now()});
+let S=FRESH();
+try{const x=JSON.parse(localStorage.getItem(KEY));if(x)S=Object.assign(S,x)}catch(e){}
+const $=id=>document.getElementById(id);
+let tab='fam';
+function fmt(n){if(n<1000)return n<100&&n%1?n.toFixed(1).replace('.',','):Math.floor(n).toLocaleString('fr-FR');const u=['k','M','G','T','P','E'];let i=-1;while(n>=1000&&i<u.length-1){n/=1000;i++}if(n>=1000){let e=Math.floor(Math.log10(n)/3);n/=1000**e;return n.toFixed(2).replace('.',',')+' '+String.fromCharCode(97+Math.floor((e-1)/26))+String.fromCharCode(97+(e-1)%26)}return n.toFixed(n<10?2:n<100?1:0).replace('.',',')+' '+u[i]}
+const has=id=>S.runes.includes(id);
+const famMul=id=>RUNES.filter(r=>r.fam===id&&has(r.id)).length;
+const relicMul=()=>1+.03*S.relics;
+const frenzy=()=>S.frenzy>Date.now()?5:1;
+function prod(){return FAM.reduce((s,f)=>s+f.p*(S.own[f.id]||0)*2**famMul(f.id),0)*relicMul()*frenzy()}
+function tapPow(){let t=1;RUNES.forEach(r=>{if(r.tap&&has(r.id))t*=r.tap});t*=relicMul();if(has('t3'))t+=prod()/frenzy()*.01;return t*frenzy()}
+const cost=f=>Math.ceil(f.c*1.15**(S.own[f.id]||0));
+function gain(x){S.ether+=x;S.total+=x;checkRank()}
+function checkRank(){while(S.rank<4&&S.total>=RANKS[S.rank+1][1]){S.rank++;const r=RANKS[S.rank];toast('Nouveau rang : '+r[0],r[2]);if(S.rank===1)tab='fam';if(S.rank===2)tab='runes';if(S.rank===3)scheduleComet(8);if(S.rank===4)tab='exp';build()}}
+function toast(t,s){const el=$('toast');el.innerHTML='<b></b><span></span>';el.firstChild.textContent=t;el.lastChild.textContent=s;el.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>el.classList.remove('on'),3200)}
+function modal(t,s){$('mTitle').textContent=t;$('mText').textContent=s;$('modal').classList.add('on')}
+$('mOk').onclick=()=>$('modal').classList.remove('on');
+// Cristal
+const cr=$('crystal');
+function tap(x,y){const g=tapPow();gain(g);S.taps++;const nw=Date.now();quick.push(nw);quick=quick.filter(q=>nw-q<1000);if(quick.length>=12)checkAch();const f=document.createElement('div');f.className='float';f.textContent='+'+fmt(g);f.style.left=(x-20+Math.random()*30)+'px';f.style.top=(y-30)+'px';document.body.appendChild(f);setTimeout(()=>f.remove(),900);cr.classList.add('hit');setTimeout(()=>cr.classList.remove('hit'),80);try{navigator.vibrate&&navigator.vibrate(6)}catch(e){}draw()}
+cr.addEventListener('pointerdown',e=>{e.preventDefault();tap(e.clientX,e.clientY)});
+cr.addEventListener('keydown',e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();const b=cr.getBoundingClientRect();tap(b.left+b.width/2,b.top+b.height/2)}});
+// Le domaine qui grandit
+function sceneItems(){const o=id=>S.own[id]||0,R=S.rank,it=[];
+ it.push(['hut','<g><rect x="44" y="78" width="30" height="18" fill="#6b4a3a"/><path d="M40 80 L59 64 L78 80Z" fill="#c9a25a"/><rect x="54" y="84" width="7" height="7" fill="#ffd77a"/></g>']);
+ it.push(['field','<g stroke="#5f7d3a" stroke-width="2">'+[0,1,2,3].map(i=>`<line x1="${86+i*3}" y1="${100+i*4}" x2="${150+i*3}" y2="${96+i*4}"/>`).join('')+'</g>']);
+ if(R>=1)it.push(['barn','<g><rect x="322" y="72" width="40" height="24" fill="#7a3b3b"/><path d="M318 74 L342 58 L366 74Z" fill="#5a2a2a"/><rect x="336" y="82" width="12" height="14" fill="#3a1d1d"/></g>']);
+ if(R>=2)it.push(['tower','<g><rect x="262" y="36" width="20" height="52" fill="#4c4392"/><path d="M258 38 L272 8 L286 38Z" fill="#8a5cf0"/><rect x="268" y="50" width="8" height="10" rx="4" fill="#7ce8ff" class="tw"/><circle cx="272" cy="8" r="2.5" fill="#f2c66d"/></g>']);
+ if(R>=3)it.push(['banners','<g><line x1="246" y1="52" x2="246" y2="88" stroke="#ccc" stroke-width="1.5"/><path d="M246 52 h14 l-4 5 l4 5 h-14Z" fill="#f2c66d"/><line x1="298" y1="52" x2="298" y2="88" stroke="#ccc" stroke-width="1.5"/><path d="M298 52 h14 l-4 5 l4 5 h-14Z" fill="#f2c66d"/></g>']);
+ if(R>=4)it.push(['wall','<g fill="#5d5677"><rect x="196" y="80" width="200" height="14"/>'+Array.from({length:17},(_,i)=>`<rect x="${198+i*12}" y="75" width="7" height="6"/>`).join('')+'<path d="M222 94 v-10 a8 8 0 0 1 16 0 v10Z" fill="#2a2342"/></g>']);
+ for(let i=0;i<Math.min(o('luciole'),12);i++)it.push(['l'+i,`<circle cx="${30+((i*67)%340)}" cy="${14+((i*29)%40)}" r="1.8" fill="#b9f3ff" class="tw" style="animation-delay:${(i*.37)%2.6}s"/>`]);
+ for(let i=0;i<Math.min(o('gnome'),6);i++)it.push(['g'+i,`<g transform="translate(${96+i*10} ${104-(i%2)*4})"><path d="M0 0 L3 -9 L6 0Z" fill="#d9534f"/><rect x="1" y="0" width="4" height="5" fill="#a6e3a1"/></g>`]);
+ for(let i=0;i<Math.min(o('druide'),5);i++)it.push(['d'+i,`<g transform="translate(${8+i*7} ${88-(i%2)*6})"><rect x="2" y="0" width="2" height="8" fill="#5a3b2a"/><circle cx="3" cy="-3" r="6" fill="#3f8a55"/></g>`]);
+ for(let i=0;i<Math.min(o('golem'),3);i++)it.push(['o'+i,`<g transform="translate(${170+i*16} 96)"><rect x="0" y="-12" width="10" height="12" rx="2" fill="#8e8aa6"/><rect x="2" y="-17" width="6" height="5" fill="#8e8aa6"/><rect x="3" y="-15" width="1.5" height="1.5" fill="#7ce8ff"/><rect x="5.5" y="-15" width="1.5" height="1.5" fill="#7ce8ff"/></g>`]);
+ if(o('wyverne'))it.push(['wy','<path d="M330 24 q10 -8 20 0 q-6 -2 -10 4 q-4 -6 -10 -4Z M340 26 l12 3" fill="#9fb3ff" stroke="#9fb3ff" stroke-width="1"/>']);
+ if(o('archimage'))it.push(['am','<circle cx="272" cy="2" r="5" fill="#e0a8ff" opacity=".6" class="tw"/>']);
+ return it}
+function scene(){const g=$('sceneK'),want=sceneItems(),keys=new Set(want.map(w=>w[0]));
+ [...g.children].forEach(c=>{if(!keys.has(c.dataset.k))c.remove()});
+ want.forEach(([k,svg])=>{if(!g.querySelector(`[data-k="${k}"]`)){const e=document.createElementNS('http://www.w3.org/2000/svg','g');e.setAttribute('class','k');e.dataset.k=k;e.innerHTML=svg;g.appendChild(e)}})}
+// Onglets et listes
+function tabsAvail(){const t=[];if(S.rank>=1)t.push(['fam','Familiers']);if(S.rank>=2)t.push(['runes','Runes']);if(S.rank>=4)t.push(['exp','Expéditions']);if(S.ach.length)t.push(['ach','Succès']);return t}
+function visibleRunes(){return RUNES.filter(r=>!has(r.id)&&(r.fam?(S.own[r.fam]||0)>=r.own:S.total>=(r.req||0))).sort((a,b)=>a.c-b.c)}
+function build(){scene();const t=tabsAvail();$('panel').hidden=!t.length;$('relicBox').hidden=S.rank<4;if(!t.length)return;if(!t.some(x=>x[0]===tab))tab=t[0][0];
+ $('tabs').innerHTML=t.map(([k,n])=>`<button role="tab" data-t="${k}" aria-selected="${k===tab}">${n}</button>`).join('');
+ let h='';
+ if(tab==='fam'){const shown=FAM.filter((f,i)=>i===0||(S.own[FAM[i-1].id]||0)>0||S.total>=f.c*.5);
+  h=shown.map(f=>`<button class="item" data-buy="${f.id}"><span class="sig" style="background:${f.col}">${f.n[0]}</span><span><h3>${f.n} <small style="color:var(--gold)">${S.own[f.id]||0}</small></h3><p>${f.d}</p></span><span class="cost" data-c="${f.id}"></span></button>`).join('');
+  const nx=FAM[shown.length];if(nx)h+=`<p class="empty">Un nouveau familier se montrera bientôt…</p>`}
+ if(tab==='runes'){const v=visibleRunes();h=v.length?v.map(r=>`<button class="item" data-rune="${r.id}"><span class="sig" style="background:${r.fam?FAM.find(f=>f.id===r.fam).col:'#f2c66d'}">ᚱ</span><span><h3>${r.n}</h3><p>${r.d}</p></span><span class="cost">${fmt(r.c)}</span></button>`).join(''):'<p class="empty">Aucune rune à graver pour l\'instant. Invoquez plus de familiers ou touchez davantage le Cristal.</p>';
+  if(S.runes.length)h+=`<p class="empty">${S.runes.length} rune(s) déjà gravée(s)</p>`}
+ if(tab==='exp'){h=EXP.map(x=>{const run=S.exp&&S.exp.id===x.id;let st;
+  if(run){st=Date.now()>=S.exp.end?`<button class="btn" data-claim="1">Récupérer le butin</button>`:`<span class="cost" data-timer="1"></span>`}else st=`<button class="btn" data-go="${x.id}" ${S.exp?'disabled':''}>Partir · ${x.m} min</button>`;
+  return `<div class="exp"><h3>${x.n}</h3><p>${x.d} Butin : ${x.r} relique${x.r>1?'s':''} et l'équivalent de ${x.e} s de production. Chaque relique ajoute 3 % à toute la production.</p><div class="row"><span style="color:var(--dim);font-size:13px">${run?'Héros en route':'Une expédition à la fois'}</span>${st}</div></div>`}).join('')}
+ if(tab==='ach'){h=`<p class="empty" style="padding:4px 8px 12px">${S.ach.length} succès sur ${ACH.length}. Ils ne donnent aucun bonus : seulement la gloire.</p>`+ACH.map(a=>{const ok=S.ach.includes(a.id);return `<div class="item${ok?'':' no'}" style="cursor:default"><span class="sig" style="background:${ok?'#f2c66d':'#3a3172'};color:${ok?'#110e27':'#a9a1d6'}">${ok?'★':'?'}</span><span><h3>${ok||!a.s?a.n:'Succès secret'}</h3><p>${ok||!a.s?a.d:a.h}</p></span><span></span></div>`}).join('')}
+ $('list').innerHTML=h;draw()}
+$('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b){tab=b.dataset.t;build()}});
+$('list').addEventListener('click',e=>{const b=e.target.closest('[data-buy],[data-rune],[data-go],[data-claim]');if(!b)return;
+ if(b.dataset.buy){const f=FAM.find(f=>f.id===b.dataset.buy),c=cost(f);if(S.ether>=c){S.ether-=c;S.own[f.id]=(S.own[f.id]||0)+1;S.bought++;build()}}
+ if(b.dataset.rune){const r=RUNES.find(r=>r.id===b.dataset.rune);if(S.ether>=r.c){S.ether-=r.c;S.runes.push(r.id);build()}}
+ if(b.dataset.go&&!S.exp){const x=EXP.find(x=>x.id===b.dataset.go);S.exp={id:x.id,end:Date.now()+x.m*60000};build()}
+ if(b.dataset.claim&&S.exp){const x=EXP.find(x=>x.id===S.exp.id);const p=prod()/frenzy();const g=Math.max(p*x.e,50*x.r);S.exp=null;S.exps++;S.relics+=x.r;gain(g);modal('Retour d\'expédition','Vos héros rapportent '+x.r+' relique'+(x.r>1?'s':'')+' et '+fmt(g)+' Éther.');build()}});
+// Comètes
+function scheduleComet(s){clearTimeout(scheduleComet.h);scheduleComet.h=setTimeout(spawnComet,(s||45+Math.random()*45)*1000)}
+function spawnComet(){if(S.rank<3)return;if(document.hidden){scheduleComet(10);return}const b=document.createElement('button');b.className='comet';b.setAttribute('aria-label',"Attraper la comète d'éther");
+ b.innerHTML='<svg viewBox="0 0 64 64"><path d="M4 8 L36 30" stroke="#f2c66d" stroke-width="6" stroke-linecap="round" opacity=".35"/><path d="M14 10 L38 28" stroke="#fff3c4" stroke-width="3" stroke-linecap="round" opacity=".6"/><circle cx="42" cy="34" r="12" fill="#f2c66d"/><circle cx="38" cy="30" r="5" fill="#fff8e0"/></svg>';
+ b.style.left=(10+Math.random()*70)+'vw';b.style.top=(12+Math.random()*50)+'vh';
+ const born=Date.now();b.addEventListener('pointerdown',e=>{e.preventDefault();b.remove();S.comets++;if(Date.now()-born>8000)flags.last=1;if(S.frenzy>Date.now())flags.double=1;if(Math.random()<.5){S.frenzy=Date.now()+20000;toast('Frénésie astrale !','Production et toucher ×5 pendant 20 secondes')}else{const g=Math.max(prod()*60,tapPow()*40,25);gain(g);toast("Pluie d'éther !",'+'+fmt(g)+' Éther')}draw()});
+ document.body.appendChild(b);setTimeout(()=>b.remove(),10000);scheduleComet()}
+// Affichage
+function draw(){$('ether').firstChild.nodeValue=fmt(S.ether);const p=prod();$('rate').textContent=fmt(p)+' par seconde · '+fmt(tapPow())+' par toucher';
+ const fz=S.frenzy-Date.now();$('boost').textContent=fz>0?'Frénésie ×5 · '+Math.ceil(fz/1000)+' s':'';
+ const r=RANKS[S.rank],n=S.rank<4?RANKS[S.rank+1]:null;$('rankName').textContent=r[0];
+ if(n){$('rankBar').style.width=Math.min(100,(S.total-r[1])/(n[1]-r[1])*100)+'%';$('rankNext').textContent=S.rank>=4?'La suite du royaume arrive dans une prochaine version':'Prochain rang à '+fmt(n[1])+' Éther gagnés · récompense : ???'}else{$('rankBar').style.width='100%';$('rankNext').textContent='La suite du royaume arrive dans une prochaine version'}
+ $('relics').textContent=S.relics;
+ document.querySelectorAll('[data-buy]').forEach(b=>{const f=FAM.find(f=>f.id===b.dataset.buy),c=cost(f);b.classList.toggle('no',S.ether<c);b.querySelector('.cost').innerHTML=fmt(c)+'<small>+'+fmt(f.p*2**famMul(f.id)*relicMul())+'/s</small>'});
+ document.querySelectorAll('[data-rune]').forEach(b=>b.classList.toggle('no',S.ether<RUNES.find(r=>r.id===b.dataset.rune).c));
+ const tm=document.querySelector('[data-timer]');if(tm&&S.exp){const s=Math.max(0,Math.ceil((S.exp.end-Date.now())/1000));tm.textContent=Math.floor(s/60)+' min '+String(s%60).padStart(2,'0')+' s';if(!s)build()}}
+let lastRunes=-1;
+setInterval(()=>{gain(prod()/10);if(tab==='runes'){const v=visibleRunes().length;if(v!==lastRunes){lastRunes=v;build();return}}draw()},100);
+function save(){S.last=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S));$('saved').textContent='Sauvegardé à '+new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})}catch(e){$('saved').textContent='Sauvegarde indisponible ici'}}
+setInterval(save,10000);setInterval(checkAch,1000);addEventListener('pagehide',save);document.addEventListener('visibilitychange',()=>{if(document.hidden)save()});
+let armed=0;$('reset').onclick=()=>{if(Date.now()-armed<3000){try{localStorage.removeItem(KEY)}catch(e){}S=FRESH();tab='fam';build()}else{armed=Date.now();$('reset').textContent='Toucher encore pour confirmer';setTimeout(()=>$('reset').textContent='Recommencer la partie',3000)}};
+// Gains hors ligne
+const away=Math.min(Date.now()-S.last,8*3600e3)/1000;S.frenzy=0;
+awayH=away/3600;if(away>30){const g=prod()*away*.5;if(g>=1){gain(g);modal('Pendant votre absence','Vos familiers ont récolté '+fmt(g)+' Éther (50 % de la production, 8 h au plus).')}}
+if(S.rank>=3)scheduleComet(20);
+build();
+try{if('serviceWorker' in navigator&&window.top===window&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
+}
+</script>
+</body>
