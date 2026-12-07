@@ -26,6 +26,10 @@ css.textContent = `
 .rx-ing{min-height:64px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:600 12px/1.2 "Nunito Sans",sans-serif;cursor:pointer;padding:6px 2px;display:flex;flex-direction:column;align-items:center;gap:4px}
 .rx-dot{width:22px;height:22px;border-radius:50%;display:block}
 .rx-row{display:flex;justify-content:center;gap:8px;margin-bottom:14px;flex-wrap:wrap}
+.rx-rec{cursor:pointer}
+.rx-form{margin-top:4px!important;color:var(--ink)!important;font-size:13px}
+.rx-f{white-space:nowrap;display:inline-flex;align-items:center;gap:4px}
+.rx-sm{width:12px;height:12px}
 .rx-say{text-align:center;color:var(--ink);font-style:italic;margin:0 8px 12px;min-height:1.4em}
 .rx-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin:4px 0 12px}
 .rx-tile{aspect-ratio:1;border-radius:10px;border:1px solid var(--line);background:#16320f55;display:grid;place-items:center;cursor:pointer;color:#110e27;font:700 18px "Cinzel",serif;padding:0}
@@ -64,8 +68,9 @@ function renderAlc() {
   const ings = ING.map(g => `<button class="rx-ing" data-rx="ing" data-g="${g[0]}"><span class="rx-dot" style="background:${g[2]}"></span>${g[1]}</button>`).join('');
   const c = brewCost();
   const book = REC.map(r => { const f = s.alc.found.includes(r.id), q = s.alc.inv[r.id] || 0;
-    return `<div class="item" style="cursor:default${f ? '' : ';opacity:.6'}"><span class="sig" style="background:${f ? '#f2c66d' : '#3a3172'};color:${f ? '#110e27' : '#a9a1d6'}">${f ? '⚗' : '?'}</span><span><h3>${f ? r.n : 'Recette inconnue'}</h3><p>${f ? r.d : r.h}</p></span>${f ? `<button class="btn" data-rx="drink" data-r="${r.id}" ${q ? '' : 'disabled'}>Boire (${q})</button>` : '<span></span>'}</div>`; }).join('');
-  return `<p class="rx-h">Choisis trois ingrédients, puis brasse. Chaque brassage coûte <b>${fmt(c)}</b> Éther. Recettes trouvées : <b>${s.alc.found.length}/${REC.length}</b>.</p>
+    const formula = f ? r.k.split('+').map(i => { const g = ING.find(x => x[0] === i); return `<span class="rx-f"><span class="rx-dot rx-sm" style="background:${g[2]}"></span>${g[1]}</span>`; }).join(' + ') : '';
+    return `<div class="item${f ? ' rx-rec' : ''}" ${f ? `data-rx="prep" data-r="${r.id}"` : ''} style="${f ? '' : 'cursor:default;opacity:.6'}"><span class="sig" style="background:${f ? '#f2c66d' : '#3a3172'};color:${f ? '#110e27' : '#a9a1d6'}">${f ? '⚗' : '?'}</span><span><h3>${f ? r.n : 'Recette inconnue'}</h3><p>${f ? r.d : r.h}</p>${f ? `<p class="rx-form">${formula}</p>` : ''}</span>${f ? `<button class="btn" data-rx="drink" data-r="${r.id}" ${q ? '' : 'disabled'}>Boire (${q})</button>` : '<span></span>'}</div>`; }).join('');
+  return `<p class="rx-h">Choisis trois ingrédients, puis brasse. Touche une recette connue pour remettre ses ingrédients dans le chaudron. Chaque brassage coûte <b>${fmt(c)}</b> Éther. Recettes trouvées : <b>${s.alc.found.length}/${REC.length}</b>.</p>
   <div class="rx-slots">${slots}</div><div class="rx-ings">${ings}</div>
   <div class="rx-row"><button class="btn" data-rx="brew" ${sl.length === 3 && s.ether >= c ? '' : 'disabled'}>Brasser</button></div>
   <p class="rx-say">${esc(say)}</p>${book}`;
@@ -240,6 +245,7 @@ return {
     if (a === 'unslot') s.alc.slots.splice(+b.dataset.i, 1);
     if (a === 'brew') brew();
     if (a === 'drink') drink(b.dataset.r);
+    if (a === 'prep') { const r = REC.find(x => x.id === b.dataset.r); s.alc.slots = r.k.split('+'); say = 'Ingrédients prêts pour : ' + r.n + '. Il n\u2019y a plus qu\u2019à brasser.'; }
     if (a === 'pick') s.dom.pick = s.dom.pick === b.dataset.b ? null : b.dataset.b;
     if (a === 'tile') tile(+b.dataset.i);
     if (a === 'decide') decide(+b.dataset.i);

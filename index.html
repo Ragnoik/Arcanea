@@ -183,7 +183,7 @@ header{display:flex;align-items:center;gap:12px}
  <section class="panel" id="panel" hidden>
   <nav class="tabs" id="tabs" role="tablist"></nav>
   <div class="list"><div id="list"></div>
-  <div class="foot"><span id="saved">Sauvegarde locale</span><span id="ver" style="opacity:.6">v7</span><button id="reset">Recommencer la partie</button></div></div>
+  <div class="foot"><span id="saved">Sauvegarde locale</span><span id="ver" style="opacity:.6">v8</span><button id="reset">Recommencer la partie</button></div></div>
  </section>
 </div>
 <button class="talk" id="talk" aria-live="polite"><span class="pf" id="tPf"></span><span><b id="tName"></b><p id="tText"></p><small id="tNext">Toucher pour continuer</small></span></button>
@@ -389,7 +389,7 @@ if(S.rank>=3)scheduleComet(20);
 build();
 [['intro',1],['voix',S.taps>=10],['fermier',S.rank>=1],['pip',S.bought>=1],['orvin',S.rank>=2],['gaubert',S.rank>=3],['comete',S.comets>=1],['chevalier',S.rank>=4],['plume',S.exps>=1],...X.catchup(S.rank)].forEach(([id,ok])=>{if(ok)story(id)});
 // Mise à jour : sw.js jamais pris dans le cache HTTP, vérifié à chaque retour dans l'appli ; quand une nouvelle version prend la main, on sauvegarde puis on recharge une fois.
-const VER=7;$('saved').title='Version '+VER;
+const VER=8;$('saved').title='Version '+VER;
 try{if('serviceWorker' in navigator&&window.top===window&&location.protocol==='https:'){const had=!!navigator.serviceWorker.controller;let rl=0;
  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!rl){rl=1;save();location.reload()}});
  navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{const up=()=>r.update().catch(()=>{});document.addEventListener('visibilitychange',()=>{if(!document.hidden)up()});setInterval(up,30*60e3)}).catch(()=>{})}}catch(e){}
